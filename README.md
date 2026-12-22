@@ -1,12 +1,5 @@
 # quitop
 
-> **Autor:** Luiz Fernando P. Quirino
-> **Versão:** 0.1.0
-> **Licença:** GPL-3.0
-> **Plataforma:** Linux (lm-sensors, opcionalmente nvidia-smi)
-
----
-
 Monitor de temperaturas e uso de CPU e GPU para o terminal. Duas abas com o mesmo layout: painéis por grupo, valor, barra de nível colorida e minigráfico de tendência.
 
 - **Temperaturas:** CPU, GPU, armazenamento (NVMe e SATA), placa-mãe e rede.
