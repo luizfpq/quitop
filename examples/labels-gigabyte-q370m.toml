@@ -1,0 +1,9 @@
+# Exemplo para a Gigabyte Q370M D3H (sensores do driver gigabyte_wmi).
+# Os nomes foram inferidos por teste de carga na CPU, nao vem de documentacao.
+# Copie para ~/.config/quitop/labels.toml e ajuste para a sua placa.
+[labels]
+"gigabyte_wmi temp5" = { name = "VRM (inferido)", highlight = true }
+"gigabyte_wmi temp3" = "Socket CPU (inferido)"
+"gigabyte_wmi temp1" = "Sistema/ambiente (inferido)"
+"gigabyte_wmi temp2" = "Chipset/placa (inferido)"
+"pch_cannonlake temp1" = "PCH (chipset)"
