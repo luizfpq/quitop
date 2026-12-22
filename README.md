@@ -1,27 +1,16 @@
 # quitop
 
-Monitor de temperaturas e uso de CPU e GPU para o terminal. Duas abas com o mesmo layout: painéis por grupo, valor, barra de nível colorida e minigráfico de tendência.
+Monitor de terminal que junta temperaturas e uso de CPU e GPU numa tela só. Fiz porque o `sensors` solto não mostra tendência e o btop não cobre disco, placa-mãe e GPU juntos.
 
-- **Temperaturas:** CPU, GPU, armazenamento (NVMe e SATA), placa-mãe e rede.
-- **CPU / GPU:** uso por núcleo, frequência, load, RAM e swap, uso da GPU, VRAM, potência, clock e ventoinha.
-
----
-
-## Capturas
-
-Aba Temperaturas (a carga na CPU durante a captura mostra a tendência subindo no socket e no VRM):
+São duas abas. A primeira lista as temperaturas (CPU, GPU, NVMe e SATA, placa-mãe, wifi). A segunda mostra uso por thread, frequência, RAM, swap e a GPU (uso, VRAM, potência, clock, ventoinha).
 
 ![Aba Temperaturas](assets/captura-temps.png)
 
-Aba CPU / GPU:
-
 ![Aba CPU / GPU](assets/captura-usage.png)
-
----
 
 ## Instalação
 
-Requisitos: Python 3.11+, `lm-sensors` (comando `sensors`). `nvidia-smi` é opcional.
+Precisa de Python 3.11+ e do `lm-sensors`. O `nvidia-smi` é opcional, só para os dados da GPU.
 
 ```bash
 git clone https://github.com/luizfpq/quitop.git
@@ -30,33 +19,28 @@ uv venv && uv pip install -e .
 .venv/bin/quitop
 ```
 
-Com pipx: `pipx install .`
+Com pipx também vai: `pipx install .`
 
 ## Uso
 
 ```bash
-quitop                # atualiza a cada 2 s
-quitop -i 1           # intervalo de 1 s
+quitop          # atualiza a cada 2 s
+quitop -i 1     # a cada 1 s
 ```
 
-| Tecla | Ação |
-|-------|------|
-| `1` | aba Temperaturas |
-| `2` | aba CPU / GPU |
-| `p` | pausar e retomar |
-| `q` | sair |
+Teclas: `1` e `2` trocam de aba, `p` pausa, `q` sai. Para abrir numa janela própria, `xterm -e quitop`.
 
-Para abrir em uma janela própria: `xterm -e quitop`.
+## Lendo a tela
 
-## Como ler a tela
+A barra de nível é proporcional ao limite crítico (temperatura) ou a 100% (uso). Fica verde, amarela ou vermelha.
 
-- **Nivel:** barra proporcional ao limite crítico (temperatura) ou a 100% (uso). Verde, amarelo e vermelho.
-- **Tendencia:** últimas 30 leituras. Na aba de temperaturas a altura é relativa à janela de cada sensor (uma variação de 1 °C pode parecer grande). Na aba de uso a escala é fixa, de 0 a 100%.
-- **Limite:** `alto/crítico` quando o sensor informa. Valores absurdos (acima de 200 °C) são descartados.
+A tendência mostra as últimas 30 leituras. Nas temperaturas a escala é a da própria janela do sensor, então 1 °C de variação pode parecer um salto. No uso a escala é fixa, 0 a 100%.
 
-## Rótulos para sensores sem nome
+O limite vem do próprio sensor, no formato alto/crítico. Valores acima de 200 °C são descartados, porque alguns NVMe reportam lixo ali.
 
-Algumas placas expõem sensores genéricos (`temp1`, `temp2`) sem dizer o que medem. Crie `~/.config/quitop/labels.toml` (ou aponte `QUITOP_LABELS`):
+## Sensores sem nome
+
+Algumas placas expõem `temp1`, `temp2` e não dizem o que cada um mede. Dá para nomear em `~/.config/quitop/labels.toml` (ou apontar outro arquivo com `QUITOP_LABELS`):
 
 ```toml
 [labels]
@@ -64,17 +48,17 @@ Algumas placas expõem sensores genéricos (`temp1`, `temp2`) sem dizer o que me
 "gigabyte_wmi temp3" = "Socket CPU"
 ```
 
-A chave é `<chip> <label>`, como aparece na tela. Há um exemplo em `examples/labels-gigabyte-q370m.toml`.
+A chave é o chip e o label, como aparecem na tela. Tem um exemplo da minha placa em `examples/`.
 
-Dica para descobrir o que cada sensor mede: rode uma carga pesada na CPU e veja qual sobe primeiro e mais rápido. O VRM acompanha o consumo da CPU e esquenta mais devagar que o sensor do socket. É inferência, não confirmação.
+Para descobrir qual é qual, rode uma carga pesada na CPU e veja quem sobe primeiro. O sensor do socket acompanha a CPU na hora. O VRM sobe mais devagar, mas continua subindo. É inferência, não garantia.
 
-## Limitações
+## O que não funciona
 
-| Item | Situação | Motivo |
-|------|----------|--------|
-| Ventoinhas (RPM) e tensões da placa | não exibidos | dependem do chip Super I/O estar suportado pelo kernel (`it87`, `nct6775`) |
-| Discos SATA | precisam do módulo `drivetemp` | `sudo modprobe drivetemp` (persistir em `/etc/modules-load.d/`) |
-| GPU AMD e Intel | só temperatura via `sensors` | uso e potência usam `nvidia-smi` |
+Ventoinhas (RPM) e tensões da placa não aparecem. Elas dependem do chip Super I/O ser reconhecido pelo kernel (`it87` ou `nct6775`), e na minha placa não é. Se a sua for suportada, o `sensors` já mostra e dá para estender.
+
+Discos SATA só aparecem com o módulo `drivetemp` carregado (`sudo modprobe drivetemp`, e um arquivo em `/etc/modules-load.d/` para persistir).
+
+Em GPU AMD ou Intel só a temperatura vem, via `sensors`. Uso e potência usam o `nvidia-smi`.
 
 ## Desenvolvimento
 
@@ -83,18 +67,4 @@ uv venv && uv pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-Estrutura:
-
-```
-src/quitop/
-  app.py       Textual: abas, atalhos, atualização em thread
-  sensors.py   leitura de sensors -j e nvidia-smi (temperaturas)
-  usage.py     uso de CPU, RAM e GPU
-  render.py    painéis (layout comum às abas)
-  model.py     Reading, histórico, cores e barras
-  config.py    rótulos opcionais
-```
-
-## Changelog
-
-- **0.1.0:** versão inicial com abas Temperaturas e CPU / GPU.
+O código está em `src/quitop/`: `app.py` (Textual), `sensors.py` e `usage.py` (coleta), `render.py` (painéis), `model.py` (leituras e histórico) e `config.py` (rótulos).
